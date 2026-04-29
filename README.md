@@ -46,11 +46,11 @@ Menginstal Node.js dan memiliki aplikasi Expo Go di smartphone.
 
 ## Screenshots
 Tangkapan layar aplikasi dapat ditemukan pada folder `/screenshots`:
-1.  **Home:** `screenshots/Home.jpeg`
-2.  **Detail:** `screenshots/Detail.jpeg`
-3.  **Favorites:** `screenshots/Favorites.jpeg`
-4.  **Search:** `screenshots/Search.jpeg`
-5.  **About:** `screenshots/About.jpeg`
+1. **Home:** ![Home](./screenshots/home.jpeg)
+2. **Detail:** ![Detail](./screenshots/detail.jpeg)
+3. **Favorites:** ![Favorites](./screenshots/favorites.jpeg)
+4. **Search:** ![Search](./screenshots/search.jpeg)
+5. **About:** ![About](./screenshots/about.jpeg)
 
 ## Link Demo
 https://drive.google.com/drive/folders/1Lg_Ng1lCXp92I_jTl_sqpeHwqdkC2uwx?usp=sharing
