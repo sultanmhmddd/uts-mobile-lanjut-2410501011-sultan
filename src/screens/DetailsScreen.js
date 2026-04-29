@@ -57,7 +57,6 @@ const DetailsScreen = ({ route }) => {
     return (
       <View style={styles.tengah}>
         <Text style={{color: 'red', fontWeight: 'bold'}}>Gagal memuat data detail</Text>
-        <Text>Cek koneksi internet Sultan dulu ya.</Text>
       </View>
     );
   }
@@ -85,9 +84,9 @@ const DetailsScreen = ({ route }) => {
           </View>
 
           <TouchableOpacity 
-            style={[styles.btnFavorit, isFavorit && {backgroundColor: '#2ecc71'}]} 
+            style={[styles.btnFavorit, !!isFavorit && {backgroundColor: '#2ecc71'}]} 
             onPress={() => tambahFavorit(movie)}
-            disabled={isFavorit}
+            disabled={!!isFavorit}
           >
             <Text style={styles.btnTeks}>
               {isFavorit ? '✓ Sudah di Favorit' : '+ Tambah ke Favorit'}

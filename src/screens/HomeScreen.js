@@ -1,103 +1,144 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  View, Text, FlatList, Image, ActivityIndicator, 
-  StyleSheet, TouchableOpacity, RefreshControl 
+  View, 
+  Text, 
+  FlatList, 
+  Image, 
+  ActivityIndicator, 
+  StyleSheet, 
+  TouchableOpacity, 
+  ScrollView, 
+  RefreshControl,
+  SafeAreaView 
 } from 'react-native';
 import axios from 'axios';
 
 const HomeScreen = ({ navigation }) => {
-  const [dataFilm, setDataFilm] = useState([]);
+  const [dataAsli, setDataAsli] = useState([]); 
+  const [dataFilter, setDataFilter] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [isError, setIsError] = useState(false);
-  const [lagiRefresh, setLagiRefresh] = useState(false);
+  const [error, setError] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [genreAktif, setGenreAktif] = useState('All');
 
-  const ambilDataApi = async () => {
+  const daftarGenre = ['All', 'Action', 'Anime', 'Comedy', 'Drama', 'Horror', 'Science-Fiction'];
+
+  const ambilData = async () => {
     try {
-      const res = await axios.get('https://api.tvmaze.com/search/shows?q=marvel', {
-        timeout: 8000 
-      });
-      setDataFilm(res.data);
-      setIsError(false); 
-    } catch (e) {
-      console.log('Ada masalah jaringan atau API mati:', e);
-      setIsError(true);
+      setError(false);
+      const res = await axios.get('https://api.tvmaze.com/shows', { timeout: 5000 });
+      setDataAsli(res.data);
+      setDataFilter(res.data);
+    } catch (err) {
+      console.log("Error Fetching:", err);
+      setError(true);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
   useEffect(() => {
-    ambilDataApi();
+    ambilData();
   }, []);
 
-  const pasDitarik = async () => {
-    setLagiRefresh(true);
-    await ambilDataApi();
-    setLagiRefresh(false);
+  const onRefresh = () => {
+    setRefreshing(true);
+    ambilData();
+  };
+
+  const filterGenre = (genre) => {
+    setGenreAktif(genre);
+    if (genre === 'All') {
+      setDataFilter(dataAsli);
+    } else {
+      const hasilSaring = dataAsli.filter(item => 
+        item.genres.includes(genre)
+      );
+      setDataFilter(hasilSaring);
+    }
   };
 
   if (loading) {
     return (
-      <View style={styles.pusat}>
-        <ActivityIndicator size="large" color="blue" />
-        <Text style={{marginTop: 10}}>Lagi nyari film...</Text>
+      <View style={styles.layarTengah}>
+        <ActivityIndicator size="large" color="#e74c3c" />
+        <Text style={{ marginTop: 10 }}>Tunggu Sebentar</Text>
       </View>
     );
   }
 
-  if (isError) {
+  if (error) {
     return (
-      <View style={styles.pusat}>
-        <Text style={{color: 'red', textAlign: 'center', marginBottom: 15}}>
-          Gagal ambil data nih. Cek internet kamu terus tarik ke bawah buat coba lagi!
-        </Text>
-        <FlatList
-          data={[]}
-          renderItem={null}
-          refreshControl={
-            <RefreshControl refreshing={lagiRefresh} onRefresh={pasDitarik} />
-          }
-        />
+      <View style={styles.layarTengah}>
+        <Text style={styles.teksError}>Gagal memuat data</Text>
+        <Text style={{ textAlign: 'center', marginBottom: 20 }}>Coba cek internet atau refresh lagi</Text>
+        <TouchableOpacity style={styles.btnCoba} onPress={ambilData}>
+          <Text style={{ color: 'white', fontWeight: 'bold' }}>COBA LAGI</Text>
+        </TouchableOpacity>
       </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.wadah}>
+      <View style={styles.boxGenre}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          {daftarGenre.map((g) => (
+            <TouchableOpacity 
+              key={g} 
+              style={[styles.chip, genreAktif === g && styles.chipAktif]} 
+              onPress={() => filterGenre(g)}
+            >
+              <Text style={[styles.teksChip, genreAktif === g && { color: 'white' }]}>{g}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+
       <FlatList
-        data={dataFilm}
-        keyExtractor={(item) => item.show.id.toString()}
+        data={dataFilter}
+        keyExtractor={(item) => item.id.toString()}
+        numColumns={2} 
+        columnWrapperStyle={styles.row}
         refreshControl={
-          <RefreshControl refreshing={lagiRefresh} onRefresh={pasDitarik} />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
         renderItem={({ item }) => (
           <TouchableOpacity 
-            style={styles.card}
-            onPress={() => navigation.navigate('Details', { film: item.show })}
+            style={styles.card} 
+            onPress={() => navigation.navigate('Details', { showId: item.id })}
           >
             <Image 
-              source={{ uri: item.show.image ? item.show.image.medium : 'https://via.placeholder.com/150' }} 
+              source={{ uri: item.image?.medium || 'https://via.placeholder.com/150' }} 
               style={styles.poster} 
             />
             <View style={styles.info}>
-              <Text style={styles.title}>{item.show.name}</Text>
-              <Text style={{color: '#f39c12'}}>Rating: {item.show.rating?.average || 'N/A'}</Text>
-              <Text style={{fontSize: 12, color: 'gray'}}>{item.show.genres?.join(', ')}</Text>
+              <Text style={styles.judul} numberOfLines={1}>{item.name}</Text>
+              <Text style={styles.rating}>⭐ {item.rating?.average || '0.0'}</Text>
             </View>
           </TouchableOpacity>
         )}
       />
-    </View>
+    </SafeAreaView>
   );
 };
 
 export default HomeScreen;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f5f5f5' },
-  pusat: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  card: { flexDirection: 'row', backgroundColor: 'white', margin: 8, borderRadius: 10, padding: 10, elevation: 3 },
-  poster: { width: 60, height: 90, borderRadius: 5 },
-  info: { marginLeft: 15, justifyContent: 'center', flex: 1 },
-  title: { fontSize: 16, fontWeight: 'bold', marginBottom: 5 }
+  wadah: { flex: 1, backgroundColor: '#f5f6fa' },
+  layarTengah: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  teksError: { fontSize: 18, color: 'red', fontWeight: 'bold', marginBottom: 5 },
+  btnCoba: { backgroundColor: '#e74c3c', padding: 12, borderRadius: 8, width: 150, alignItems: 'center' },
+  boxGenre: { paddingVertical: 15, paddingLeft: 10 },
+  chip: { paddingHorizontal: 18, paddingVertical: 8, backgroundColor: '#fff', borderRadius: 20, marginRight: 10, elevation: 2 },
+  chipAktif: { backgroundColor: '#e74c3c' },
+  teksChip: { fontWeight: 'bold', color: '#7f8c8d' },
+  row: { justifyContent: 'space-between', paddingHorizontal: 10 },
+  card: { backgroundColor: '#fff', width: '48%', marginBottom: 15, borderRadius: 10, overflow: 'hidden', elevation: 3 },
+  poster: { width: '100%', height: 220 },
+  info: { padding: 10 },
+  judul: { fontWeight: 'bold', fontSize: 14 },
+  rating: { fontSize: 12, color: '#f1c40f', marginTop: 3 }
 });

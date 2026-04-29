@@ -1,43 +1,91 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { 
+  View, Text, TextInput, TouchableOpacity, 
+  FlatList, Image, StyleSheet, ActivityIndicator, SafeAreaView 
+} from 'react-native';
+import axios from 'axios';
 
-const SearchScreen = () => {
-  const [inputCari, setInputCari] = useState('');
+const SearchScreen = ({ navigation }) => {
+  const [cari, setCari] = useState('');
+  const [hasil, setHasil] = useState([]);
+  const [loading, setLoading] = useState(false);
   const [pesanError, setPesanError] = useState('');
 
-  const cekPencarian = () => {
-    if (inputCari.trim() === '') {
-      setPesanError('Waduh, jangan kosong dong!');
-    } else if (inputCari.length < 3) {
-      setPesanError('Minimal ketik 3 huruf ya!');
-    } else {
-      setPesanError('');
-      alert('Lagi nyari: ' + inputCari);
+  const prosesCari = async () => {
+    if (!cari.trim()) {
+      setPesanError('Input tidak boleh kosong!');
+      return;
+    }
+    if (cari.length < 3) {
+      setPesanError('Ketik minimal 3 huruf ya!');
+      return;
+    }
+
+    setPesanError('');
+    setLoading(true);
+    
+    try {
+      const response = await axios.get(`https://api.tvmaze.com/search/shows?q=${cari}`);
+      setHasil(response.data);
+    } catch (err) {
+      console.log(err);
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <View style={{padding: 20}}>
-      <Text style={{fontSize: 20, fontWeight: 'bold', marginBottom: 15}}>Cari Film Marvel</Text>
-      <TextInput
-        style={styles.kolomInput}
-        placeholder="Ketik judul disini..."
-        value={inputCari}
-        onChangeText={(t) => setInputCari(t)}
-      />
-      {pesanError ? <Text style={styles.err}>{pesanError}</Text> : null}
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Cari Show & Film</Text>
+        <TextInput
+          style={[styles.input, pesanError ? {borderColor: 'red'} : null]}
+          placeholder="Masukkan judul film..."
+          value={cari}
+          onChangeText={(txt) => setCari(txt)}
+        />
+        {pesanError ? <Text style={styles.txtError}>{pesanError}</Text> : null}
 
-      <TouchableOpacity style={styles.btnCari} onPress={cekPencarian}>
-        <Text style={{color: 'white', fontWeight: 'bold'}}>CARI SEKARANG</Text>
-      </TouchableOpacity>
-    </View>
+        <TouchableOpacity style={styles.btn} onPress={prosesCari}>
+          {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.btnTxt}>CARI</Text>}
+        </TouchableOpacity>
+      </View>
+
+      <FlatList
+        data={hasil}
+        keyExtractor={(item) => item.show.id.toString()}
+        renderItem={({ item }) => (
+          <TouchableOpacity 
+            style={styles.card} 
+            onPress={() => navigation.navigate('Details', { showId: item.show.id })}
+          >
+            <Image 
+              source={{ uri: item.show.image?.medium || 'https://via.placeholder.com/100' }} 
+              style={styles.thumb} 
+            />
+            <View style={styles.info}>
+              <Text style={styles.name}>{item.show.name}</Text>
+              <Text style={{color: 'gray'}}>{item.show.genres?.join(', ')}</Text>
+            </View>
+          </TouchableOpacity>
+        )}
+      />
+    </SafeAreaView>
   );
 };
 
-export default SearchScreen;
-
 const styles = StyleSheet.create({
-  kolomInput: { borderWidth: 1, borderColor: '#ddd', padding: 12, borderRadius: 8, backgroundColor: '#fff' },
-  err: { color: 'red', marginTop: 5, fontSize: 13, marginLeft: 5 },
-  btnCari: { backgroundColor: '#2980b9', padding: 15, borderRadius: 8, marginTop: 15, alignItems: 'center' }
+  container: { flex: 1, backgroundColor: '#fff' },
+  header: { padding: 20, backgroundColor: '#f8f8f8' },
+  title: { fontSize: 20, fontWeight: 'bold', marginBottom: 10 },
+  input: { backgroundColor: '#fff', padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#ddd' },
+  txtError: { color: 'red', fontSize: 12, marginTop: 5 },
+  btn: { backgroundColor: '#e74c3c', padding: 15, borderRadius: 8, marginTop: 10, alignItems: 'center' },
+  btnTxt: { color: '#fff', fontWeight: 'bold' },
+  card: { flexDirection: 'row', padding: 15, borderBottomWidth: 1, borderColor: '#eee' },
+  thumb: { width: 50, height: 75, borderRadius: 4 },
+  info: { marginLeft: 15, justifyContent: 'center' },
+  name: { fontSize: 16, fontWeight: 'bold' }
 });
+
+export default SearchScreen;
